@@ -10,7 +10,9 @@ import {
 } from "./portfolio";
 import { numberFormat } from "./AppColum";
 
-function trade(partial: Partial<TransactionRow> & Pick<TransactionRow, "股票" | "買賣別">): TransactionRow {
+function trade(
+  partial: Partial<TransactionRow> & Pick<TransactionRow, "股票" | "買賣別">,
+): TransactionRow {
   return {
     id: 0,
     成交: new Date("2024-01-05"),
@@ -199,8 +201,24 @@ describe("applyMarketPrice", () => {
 describe("summarizeHoldings", () => {
   it("adds cost, value, and profit across stocks", () => {
     const summary = summarizeHoldings([
-      { 股票: "[2330]台積電", 股數: 1000, 成本: 620530, 市值: 700000, 未實現損益: 70000, 損益: 116806, 配息: 0 },
-      { 股票: "[2882]國泰金", 股數: 2000, 成本: 90077, 市值: 188400, 未實現損益: 90000, 損益: 0, 配息: 3500 },
+      {
+        股票: "[2330]台積電",
+        股數: 1000,
+        成本: 620530,
+        市值: 700000,
+        未實現損益: 70000,
+        損益: 116806,
+        配息: 0,
+      },
+      {
+        股票: "[2882]國泰金",
+        股數: 2000,
+        成本: 90077,
+        市值: 188400,
+        未實現損益: 90000,
+        損益: 0,
+        配息: 3500,
+      },
     ]);
 
     expect(summary).toMatchObject({

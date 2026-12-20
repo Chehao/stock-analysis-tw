@@ -4,7 +4,7 @@
 
 .stock-raise:hover {
   background-color: #fa4646 !important;
-  opacity:0.6;
+  opacity: 0.6;
 }
 
 .stock-fall {
@@ -13,7 +13,7 @@
 
 .stock-fall:hover {
   background-color: #6cdf6cc2 !important;
-  opacity:0.6;
+  opacity: 0.6;
 }
 
 .modal-90w {
@@ -27,23 +27,23 @@
 }
 
 .scroll-table thead {
-  display:table;
+  display: table;
   width: 100%;
-  table-layout:fixed;
+  table-layout: fixed;
 }
 
-.scroll-table tbody{
+.scroll-table tbody {
   table-layout: fixed;
   width: fit-content;
   height: 700px;
   overflow-y: scroll !important;
-  display:block;
+  display: block;
 }
 
 .scroll-table tbody tr {
-  display:table;
-  width:100%;
-  table-layout:fixed;
+  display: table;
+  width: 100%;
+  table-layout: fixed;
 }
 
 .wrapper {

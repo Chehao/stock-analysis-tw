@@ -10,9 +10,12 @@
 yarn install
 yarn start
 yarn test
+yarn test:coverage
+yarn format
+yarn format:check
 ```
 
-開發伺服器在 [http://localhost:3000](http://localhost:3000)。`/stock` 會代理到 `https://mis.twse.com.tw`。
+開發伺服器在 [http://localhost:3000](http://localhost:3000)。`/stock` 會代理到 `https://mis.twse.com.tw`。`yarn format` 會用 Prettier 整理程式碼，`yarn test:coverage` 會把覆蓋率報告寫到 `coverage/`。
 
 ## 正式建置
 

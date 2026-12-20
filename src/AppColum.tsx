@@ -93,7 +93,7 @@ export const columns = transactionHelper.columns([
 
 export const groupColumns = (
   setModalShow: (v: boolean) => void,
-  setStockDetail: (detail: TransactionRow[]) => void
+  setStockDetail: (detail: TransactionRow[]) => void,
 ) =>
   holdingHelper.columns([
     holdingHelper.accessor("股票", {
@@ -131,7 +131,11 @@ export const groupColumns = (
           if (row.市價 && row.市價 < cell) {
             return <Badge bg="success">{numberFormat(cell, 2)}</Badge>;
           }
-          return <Badge bg="light" text="dark">{numberFormat(cell, 2)}</Badge>;
+          return (
+            <Badge bg="light" text="dark">
+              {numberFormat(cell, 2)}
+            </Badge>
+          );
         }
         return 0;
       },

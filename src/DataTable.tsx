@@ -1,9 +1,4 @@
-import {
-  ColumnDef,
-  flexRender,
-  RowData,
-  useTable,
-} from "@tanstack/react-table";
+import { ColumnDef, flexRender, RowData, useTable } from "@tanstack/react-table";
 import { Button, Form } from "react-bootstrap";
 import { AppTableFeatures, tableFeatureSet } from "./tableFeatures";
 
@@ -34,7 +29,7 @@ export default function DataTable<TData extends RowData>({
         },
       },
     },
-    (state) => state
+    (state) => state,
   );
 
   const pagination = table.state.pagination;

@@ -43,26 +43,26 @@ export type { HoldingRow, TransactionRow };
     "幣別": "新台幣"
   },
 */
-const App: React.FC = props => {
+const App: React.FC = (props) => {
   const [files, setFiles] = useState<File[]>([]);
   const [modalShow, setModalShow] = useState(false);
   const [stockDetail, setStockDetail] = useState<TransactionRow[]>([]);
   const [data, setData] = useState<object[]>(
-    localStorage.getItem("stock") ? JSON.parse(localStorage.getItem("stock") as string) : []
+    localStorage.getItem("stock") ? JSON.parse(localStorage.getItem("stock") as string) : [],
   );
   const [groupData, setGroupData] = useState<{ [key: string]: any }>(
-    localStorage.getItem("stock") ? JSON.parse(localStorage.getItem("group-stock") as string) : {}
+    localStorage.getItem("stock") ? JSON.parse(localStorage.getItem("group-stock") as string) : {},
   );
   const [key, setKey] = useState("stock");
   const { getRootProps, getInputProps } = useDropzone({
     disabled: false,
-    onDrop: acceptedFiles => {
+    onDrop: (acceptedFiles) => {
       setFiles(
-        acceptedFiles.map(file =>
+        acceptedFiles.map((file) =>
           Object.assign(file, {
-            preview: URL.createObjectURL(file)
-          })
-        )
+            preview: URL.createObjectURL(file),
+          }),
+        ),
       );
       const fileReader = new FileReader();
       fileReader.onload = (event: ProgressEvent<FileReader>) => {
@@ -70,7 +70,7 @@ const App: React.FC = props => {
           const result = event.target!.result;
           const workbook = XLSX.read(new Uint8Array(result as ArrayBuffer), {
             type: "array",
-            cellDates: true
+            cellDates: true,
           });
           const newData = rowsFromWorkbook(workbook);
           const newGroupData = groupHoldings(newData);
@@ -85,28 +85,28 @@ const App: React.FC = props => {
         }
       };
       fileReader.readAsArrayBuffer(acceptedFiles[0]);
-    }
+    },
   });
 
   useEffect(() => {
     console.log("useEffect");
 
-    const allPromise = Object.keys(groupData).map(key => {
+    const allPromise = Object.keys(groupData).map((key) => {
       console.log(key);
       const stockNo = parseStockNo(key);
       const url = `/stock/api/getStockInfo.jsp?ex_ch=tse_${stockNo}.tw&json=1&delay=0&_=`;
       return fetch(url, {})
-        .then(response => response.json())
-        .then(data => {
+        .then((response) => response.json())
+        .then((data) => {
           console.log(data.msgArray[0].z);
           return applyMarketPrice(groupData[key], parseFloat(data.msgArray[0].z));
         })
-        .catch(e => {
+        .catch((e) => {
           console.error("error on" + key);
           return { ...groupData[key], 市值: 0, 未實現損益: 0, 目前損益: 0 };
         });
     });
-    Promise.all(allPromise).then(datas => {
+    Promise.all(allPromise).then((datas) => {
       const newGroup = datas.reduce((obj, item) => {
         obj[item.股票] = item;
         return obj;
@@ -118,10 +118,7 @@ const App: React.FC = props => {
   }, []);
 
   const holdingRows = useMemo(() => Object.values(groupData) as HoldingRow[], [groupData]);
-  const holdingColumns = useMemo(
-    () => groupColumns(setModalShow, setStockDetail),
-    []
-  );
+  const holdingColumns = useMemo(() => groupColumns(setModalShow, setStockDetail), []);
 
   return (
     <div className="App">
@@ -157,7 +154,11 @@ const App: React.FC = props => {
               data={holdingRows}
               columns={holdingColumns}
             />
-            <StockDetailModal show={modalShow} data={stockDetail} onHide={() => setModalShow(false)}></StockDetailModal>
+            <StockDetailModal
+              show={modalShow}
+              data={stockDetail}
+              onHide={() => setModalShow(false)}
+            ></StockDetailModal>
           </Tab>
           <Tab eventKey="transaction" title="交易明細">
             <DataTable className="table-sm" data={data as TransactionRow[]} columns={columns} />
