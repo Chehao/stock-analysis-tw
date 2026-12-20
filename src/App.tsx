@@ -105,7 +105,7 @@ const App: React.FC = props => {
         try {
           const result = event.target!.result; // 以二進制流方式讀取得到整份excel表格對象
           const workbook = XLSX.read(result, {
-            type: "binary",
+            type: "array",
             cellDates: true
           });
           let data: object[] = [];
@@ -171,8 +171,8 @@ const App: React.FC = props => {
           console.error(e);
           return;
         }
-      }; // 以二進制方式打開文件
-      fileReader.readAsBinaryString(acceptedFiles[0]);
+      };
+      fileReader.readAsArrayBuffer(acceptedFiles[0]);
     }
   });
 
@@ -282,7 +282,7 @@ const App: React.FC = props => {
             </Nav>
           </Navbar.Collapse>
         </Navbar>
-        <Tabs id="controlled-tab-example" activeKey={key} onSelect={(k: string) => setKey(k)}>
+        <Tabs id="controlled-tab-example" activeKey={key} onSelect={(k) => k && setKey(k)}>
           <Tab eventKey="stock" title="股票庫存">
             <BootstrapTable
               classes="table-sm scroll-table"
