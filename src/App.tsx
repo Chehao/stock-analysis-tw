@@ -1,25 +1,16 @@
 import * as _ from "lodash";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Col, Container, Nav, Navbar, NavDropdown, Row, Tab, Tabs } from "react-bootstrap";
-import BootstrapTable from "react-bootstrap-table-next";
-import paginationFactory from "react-bootstrap-table2-paginator";
 import { useDropzone } from "react-dropzone";
 import * as XLSX from "xlsx";
 import "./App.css";
 import { columns, groupColumns } from "./AppColum";
+import DataTable from "./DataTable";
 import StockDetailModal from "./StockDetailModal";
 
 const Discount = 0.6;
 const HandingFee = 0.001425;
 const TransactionTax = 0.003;
-const rowClasses = (row: { 損益: number }, rowIndex: number) => {
-  // if (row.損益 > 0) {
-  //   return 'stock-raise'
-  // } else if (row.損益 < 0) {
-  //   return 'stock-fall'
-  // }
-  return "";
-};
 export interface TransactionRow {
   id: number;
   成交: Date;
@@ -52,6 +43,19 @@ export interface TransactionRow {
   庫存數: number;
   庫存成本: number;
   配息?: number;
+}
+export interface HoldingRow {
+  股票: string;
+  明細?: TransactionRow[];
+  股數?: number;
+  成本?: number;
+  均價?: number;
+  損益?: number;
+  配息?: number;
+  市價?: number;
+  市值?: number;
+  目前損益?: number;
+  未實現損益?: number;
 }
 /*
   {
@@ -103,8 +107,8 @@ const App: React.FC = props => {
       const fileReader = new FileReader();
       fileReader.onload = (event: ProgressEvent<FileReader>) => {
         try {
-          const result = event.target!.result; // 以二進制流方式讀取得到整份excel表格對象
-          const workbook = XLSX.read(result, {
+          const result = event.target!.result;
+          const workbook = XLSX.read(new Uint8Array(result as ArrayBuffer), {
             type: "array",
             cellDates: true
           });
@@ -256,6 +260,12 @@ const App: React.FC = props => {
     });
   }, []);
 
+  const holdingRows = useMemo(() => Object.values(groupData) as HoldingRow[], [groupData]);
+  const holdingColumns = useMemo(
+    () => groupColumns(setModalShow, setStockDetail),
+    []
+  );
+
   return (
     <div className="App">
       <Container>
@@ -263,7 +273,7 @@ const App: React.FC = props => {
           <Navbar.Brand href="#home">元大投資xlsx匯入</Navbar.Brand>
           <Navbar.Toggle aria-controls="responsive-navbar-nav" />
           <Navbar.Collapse id="responsive-navbar-nav">
-            <Nav className="mr-auto">
+            <Nav className="me-auto">
               <Nav.Link href="#features">Features</Nav.Link>
               <Nav.Link href="#pricing">Pricing</Nav.Link>
               <NavDropdown title="Dropdown" id="collasible-nav-dropdown">
@@ -284,40 +294,16 @@ const App: React.FC = props => {
         </Navbar>
         <Tabs id="controlled-tab-example" activeKey={key} onSelect={(k) => k && setKey(k)}>
           <Tab eventKey="stock" title="股票庫存">
-            <BootstrapTable
-              classes="table-sm scroll-table"
-              bootstrap4
-              wrapperClasses="wrapper"
-              keyField="股票"
-              data={Object.values(groupData)}
-              bordered={false}
-              hover
-              columns={groupColumns(setModalShow, setStockDetail)}
-              rowClasses={rowClasses}
-              pagination={paginationFactory({
-                sizePerPage: 50,
-                showTotal: true,
-                sizePerPageList: [25, 50, 100, 250, 500]
-              })}
+            <DataTable
+              className="scroll-table"
+              wrapperClassName="wrapper"
+              data={holdingRows}
+              columns={holdingColumns}
             />
             <StockDetailModal show={modalShow} data={stockDetail} onHide={() => setModalShow(false)}></StockDetailModal>
           </Tab>
           <Tab eventKey="transaction" title="交易明細">
-            <BootstrapTable
-              classes="table-sm"
-              bootstrap4
-              keyField="id"
-              data={data}
-              bordered={false}
-              hover
-              columns={columns}
-              rowClasses={rowClasses}
-              pagination={paginationFactory({
-                sizePerPage: 50,
-                showTotal: true,
-                sizePerPageList: [25, 50, 100, 250, 500]
-              })}
-            />
+            <DataTable className="table-sm" data={data as TransactionRow[]} columns={columns} />
           </Tab>
         </Tabs>
 

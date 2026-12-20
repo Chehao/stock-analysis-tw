@@ -1,28 +1,40 @@
+import { createColumnHelper } from "@tanstack/react-table";
 import moment from "moment";
-import { TransactionRow } from "./App";
 import { Badge, Button } from "react-bootstrap";
-import React from "react";
+import { HoldingRow, TransactionRow } from "./App";
+import { AppTableFeatures } from "./tableFeatures";
 
-export const upDownFormat = (cell: number, row: TransactionRow) => {
+declare module "@tanstack/table-core" {
+  interface ColumnMeta<TFeatures, TData> {
+    headerStyle?: React.CSSProperties;
+    cellStyle?: React.CSSProperties;
+  }
+}
+
+export const upDownFormat = (cell: number) => {
   const value =
     cell > 0 ? (
-      <Badge variant="danger">{numberFormat(cell)}</Badge>
+      <Badge bg="danger">{numberFormat(cell)}</Badge>
     ) : cell < 0 ? (
-      <Badge variant="success">{numberFormat(cell)}</Badge>
+      <Badge bg="success">{numberFormat(cell)}</Badge>
     ) : (
-      <Badge variant="light">0</Badge>
+      <Badge bg="light" text="dark">
+        0
+      </Badge>
     );
   return <h5>{value}</h5>;
 };
 
-export const upDownFormatPercentage = (cell: number, row: TransactionRow) => {
+export const upDownFormatPercentage = (cell: number) => {
   const value =
     cell > 0 ? (
-      <Badge variant="danger">{cell}%</Badge>
+      <Badge bg="danger">{cell}%</Badge>
     ) : cell < 0 ? (
-      <Badge variant="success">{cell}%</Badge>
+      <Badge bg="success">{cell}%</Badge>
     ) : (
-      <Badge variant="light">0%</Badge>
+      <Badge bg="light" text="dark">
+        0%
+      </Badge>
     );
   return <h5>{value}</h5>;
 };
@@ -31,201 +43,164 @@ export const numberFormat = (value: number, fixed = 0) => {
   return (value || 0).toFixed(fixed);
 };
 
-export const columns = [
-  {
-    dataField: "id",
-    text: "ID",
-    sort: true,
-    headerStyle: { width: "40px" },
-    style: { width: "40px" }
-  },
-  {
-    dataField: "成交",
-    text: "成交日期",
-    formatter: (cell: Date) => moment(cell).format("YYYY-MM-DD"),
-    sort: true
-  },
-  {
-    dataField: "股票",
-    text: "股票",
-    sort: true,
-    headerStyle: { width: "120px" },
-    style: { width: "120px" }
-  },
-  {
-    dataField: "買賣別",
-    text: "買賣別",
-    style: (cell: string) => {
-      return cell === "買" ? { color: "red" } : { color: "green" };
-    }
-  },
-  {
-    dataField: "成交_1",
-    text: "成交量",
-    sort: true
-  },
-  {
-    dataField: "成交價",
-    text: "成交價"
-  },
-  { dataField: "價金", text: "價金", sort: true },
-  {
-    dataField: "手續費",
-    text: "手續費",
-    sort: true
-  },
-  {
-    dataField: "交易稅",
-    text: "交易稅",
-    sort: true
-  },
-  {
-    dataField: "應收",
-    text: "應收",
-    sort: true
-  },
-  {
-    dataField: "損益",
-    text: "損益",
-    sort: true,
-    // style: (cell: number) => { return cell > 0 ? {color: 'white', backgroundColor: '#e25252'} : (cell < 0 ? {color: 'white', backgroundColor: '#6cdf6cc2'} : {}) }
-    formatter: upDownFormat
-  }
-];
+const transactionHelper = createColumnHelper<AppTableFeatures, TransactionRow>();
+const holdingHelper = createColumnHelper<AppTableFeatures, HoldingRow>();
+
+export const columns = transactionHelper.columns([
+  transactionHelper.accessor("id", {
+    header: "ID",
+    meta: { headerStyle: { width: "40px" }, cellStyle: { width: "40px" } },
+  }),
+  transactionHelper.accessor("成交", {
+    header: "成交日期",
+    cell: (info) => moment(info.getValue()).format("YYYY-MM-DD"),
+  }),
+  transactionHelper.accessor("股票", {
+    header: "股票",
+    meta: { headerStyle: { width: "120px" }, cellStyle: { width: "120px" } },
+  }),
+  transactionHelper.accessor("買賣別", {
+    header: "買賣別",
+    enableSorting: false,
+    cell: (info) => (
+      <span style={{ color: info.getValue() === "買" ? "red" : "green" }}>{info.getValue()}</span>
+    ),
+  }),
+  transactionHelper.accessor("成交_1", {
+    header: "成交量",
+  }),
+  transactionHelper.accessor("成交價", {
+    header: "成交價",
+    enableSorting: false,
+  }),
+  transactionHelper.accessor("價金", {
+    header: "價金",
+  }),
+  transactionHelper.accessor("手續費", {
+    header: "手續費",
+  }),
+  transactionHelper.accessor("交易稅", {
+    header: "交易稅",
+  }),
+  transactionHelper.accessor("應收", {
+    header: "應收",
+  }),
+  transactionHelper.accessor("損益", {
+    header: "損益",
+    cell: (info) => upDownFormat(info.getValue()),
+  }),
+]);
 
 export const groupColumns = (
   setModalShow: (v: boolean) => void,
   setStockDetail: (detail: TransactionRow[]) => void
-) => [
-  {
-    dataField: "股票",
-    text: "股票",
-    sort: true,
-    headerStyle: { width: "120px" },
-    style: { width: "120px" },
-    formatter: (cell: string, row: TransactionRow) => {
-      const onClick = (e: any) => {
-        setStockDetail(row.明細);
-        setModalShow(true);
-      };
-      return (
-        <Button variant="link" onClick={onClick}>
-          {cell}
-        </Button>
-      );
-    }
-  },
-  {
-    dataField: "市價",
-    text: "市價",
-    sort: true,
-    headerStyle: { width: "50px" },
-    style: { width: "50px" }
-  },
-  {
-    dataField: "均價",
-    text: "均價",
-    sort: true,
-    headerStyle: { width: "50px" },
-    style: { width: "50px" },
-    formatter: (cell: number, row: TransactionRow) => {
-      if (cell > 0) {
-        const value =
-          row.市價 && row.市價 > cell ? (
-            <Badge variant="danger">{numberFormat(cell, 2)}</Badge>
-          ) : row.市價 && row.市價 < cell ? (
-            <Badge variant="success">{numberFormat(cell, 2)}</Badge>
-          ) : (
-            <Badge variant="light">{numberFormat(cell, 2)}</Badge>
-          );
-        return value;
-      }
-      return 0;
-    }
-  },
-  {
-    dataField: "成本",
-    text: "成本",
-    align: "right",
-    headerAlign: "right",
-    sort: true,
-    headerStyle: { width: "90px" },
-    style: { width: "90px" },
-    formatter: numberFormat
-  },
-  {
-    dataField: "股數",
-    text: "股數",
-    align: "right",
-    headerAlign: "right",
-    sort: true,
-    headerStyle: { width: "90px" },
-    style: { width: "90px" },
-    formatter: numberFormat
-  },
-  {
-    dataField: "市值",
-    text: "市值 ",
-    sort: true,
-    align: "right",
-    headerAlign: "right",
-    headerStyle: { width: "90px" },
-    style: { width: "90px" },
-    formatter: numberFormat
-  },
-  {
-    dataField: "目前損益",
-    text: "損益%",
-    align: "right",
-    headerAlign: "right",
-    sort: true,
-    headerStyle: { width: "90px" },
-    style: { width: "90px" },
-    formatter: upDownFormatPercentage
-  },
-  {
-    dataField: "未實現損益",
-    text: "未實現損益",
-    align: "right",
-    headerAlign: "right",
-    sort: true,
-    headerStyle: { width: "90px" },
-    style: { width: "90px" },
-    formatter: upDownFormat
-  },
-  {
-    dataField: "損益",
-    text: "已實現損益",
-    align: "right",
-    headerAlign: "right",
-    sort: true,
-    headerStyle: { width: "90px" },
-    style: { width: "90px" },
-    formatter: upDownFormat
-  },
-  {
-    dataField: "配息",
-    text: "配息",
-    align: "right",
-    headerAlign: "right",
-    sort: true,
-    headerStyle: { width: "90px" },
-    style: { width: "90px" },
-    formatter: upDownFormat
-  }
-];
+) =>
+  holdingHelper.columns([
+    holdingHelper.accessor("股票", {
+      header: "股票",
+      meta: { headerStyle: { width: "120px" }, cellStyle: { width: "120px" } },
+      cell: (info) => {
+        const row = info.row.original;
+        return (
+          <Button
+            variant="link"
+            onClick={() => {
+              setStockDetail(row.明細 || []);
+              setModalShow(true);
+            }}
+          >
+            {info.getValue()}
+          </Button>
+        );
+      },
+    }),
+    holdingHelper.accessor("市價", {
+      header: "市價",
+      meta: { headerStyle: { width: "50px" }, cellStyle: { width: "50px" } },
+    }),
+    holdingHelper.accessor("均價", {
+      header: "均價",
+      meta: { headerStyle: { width: "50px" }, cellStyle: { width: "50px" } },
+      cell: (info) => {
+        const cell = info.getValue() || 0;
+        const row = info.row.original;
+        if (cell > 0) {
+          if (row.市價 && row.市價 > cell) {
+            return <Badge bg="danger">{numberFormat(cell, 2)}</Badge>;
+          }
+          if (row.市價 && row.市價 < cell) {
+            return <Badge bg="success">{numberFormat(cell, 2)}</Badge>;
+          }
+          return <Badge bg="light" text="dark">{numberFormat(cell, 2)}</Badge>;
+        }
+        return 0;
+      },
+    }),
+    holdingHelper.accessor("成本", {
+      header: "成本",
+      meta: {
+        headerStyle: { width: "90px", textAlign: "right" },
+        cellStyle: { width: "90px", textAlign: "right" },
+      },
+      cell: (info) => numberFormat(info.getValue() || 0),
+    }),
+    holdingHelper.accessor("股數", {
+      header: "股數",
+      meta: {
+        headerStyle: { width: "90px", textAlign: "right" },
+        cellStyle: { width: "90px", textAlign: "right" },
+      },
+      cell: (info) => numberFormat(info.getValue() || 0),
+    }),
+    holdingHelper.accessor("市值", {
+      header: "市值",
+      meta: {
+        headerStyle: { width: "90px", textAlign: "right" },
+        cellStyle: { width: "90px", textAlign: "right" },
+      },
+      cell: (info) => numberFormat(info.getValue() || 0),
+    }),
+    holdingHelper.accessor("目前損益", {
+      header: "損益%",
+      meta: {
+        headerStyle: { width: "90px", textAlign: "right" },
+        cellStyle: { width: "90px", textAlign: "right" },
+      },
+      cell: (info) => upDownFormatPercentage(info.getValue() || 0),
+    }),
+    holdingHelper.accessor("未實現損益", {
+      header: "未實現損益",
+      meta: {
+        headerStyle: { width: "90px", textAlign: "right" },
+        cellStyle: { width: "90px", textAlign: "right" },
+      },
+      cell: (info) => upDownFormat(info.getValue() || 0),
+    }),
+    holdingHelper.accessor("損益", {
+      header: "已實現損益",
+      meta: {
+        headerStyle: { width: "90px", textAlign: "right" },
+        cellStyle: { width: "90px", textAlign: "right" },
+      },
+      cell: (info) => upDownFormat(info.getValue() || 0),
+    }),
+    holdingHelper.accessor("配息", {
+      header: "配息",
+      meta: {
+        headerStyle: { width: "90px", textAlign: "right" },
+        cellStyle: { width: "90px", textAlign: "right" },
+      },
+      cell: (info) => upDownFormat(info.getValue() || 0),
+    }),
+  ]);
 
 export const detailColumns = [
   ...columns,
-  {
-    dataField: "庫存數",
-    text: "庫存數",
-    sort: true
-  },
-  {
-    dataField: "未實現損益",
-    text: "未實現損益 ",
-    sort: true,
-    formatter: upDownFormat
-  }
+  transactionHelper.accessor("庫存數", {
+    header: "庫存數",
+  }),
+  transactionHelper.accessor("未實現損益", {
+    header: "未實現損益",
+    cell: (info) => upDownFormat(info.getValue() || 0),
+  }),
 ];
