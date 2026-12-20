@@ -25,7 +25,9 @@ yarn server
 
 ## GitHub Pages
 
-合併到 `master` 後，GitHub Actions 會把 `build/` 發布到 `gh-pages`，網站在 [https://chehao.github.io/stock-analysis-tw/](https://chehao.github.io/stock-analysis-tw/)。
+合併到 `master` 後，GitHub Actions 會建置並用 Pages artifact 發布網站：[https://chehao.github.io/stock-analysis-tw/](https://chehao.github.io/stock-analysis-tw/)。
+
+第一次部署前，到倉庫 **Settings → Pages → Build and deployment → Source**，改成 **GitHub Actions**。目前這個倉庫仍設成從 `gh-pages` branch 發布，不改的話 `actions/deploy-pages` 無法上線。
 
 GitHub Pages 只能提供靜態檔，不能代理證交所行情。線上頁面可以匯入 Excel 並顯示庫存，即時市價仍需要本機或伺服器上的 `yarn server`。
 
