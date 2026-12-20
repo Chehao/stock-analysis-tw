@@ -23,4 +23,10 @@ yarn server
 
 `yarn build` 會輸出到 `build/`。`yarn server` 會提供靜態檔，並同樣代理 `/stock`。預設監聽 80 port，可用 `PORT` 覆寫。
 
+## GitHub Pages
+
+合併到 `master` 後，GitHub Actions 會把 `build/` 發布到 `gh-pages`，網站在 [https://chehao.github.io/stock-analysis-tw/](https://chehao.github.io/stock-analysis-tw/)。
+
+GitHub Pages 只能提供靜態檔，不能代理證交所行情。線上頁面可以匯入 Excel 並顯示庫存，即時市價仍需要本機或伺服器上的 `yarn server`。
+
 試算表解析使用 SheetJS 官方 CDN 上的 `xlsx` 0.20.3，因為 npm registry 上的版本未包含已知漏洞修補。
