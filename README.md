@@ -9,6 +9,7 @@
 ```bash
 yarn install
 yarn start
+yarn test
 ```
 
 開發伺服器在 [http://localhost:3000](http://localhost:3000)。`/stock` 會代理到 `https://mis.twse.com.tw`。

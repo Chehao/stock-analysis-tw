@@ -1,7 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import moment from "moment";
 import { Badge, Button } from "react-bootstrap";
-import { HoldingRow, TransactionRow } from "./App";
+import { HoldingRow, TransactionRow } from "./portfolio";
 import { AppTableFeatures } from "./tableFeatures";
 
 declare module "@tanstack/table-core" {
