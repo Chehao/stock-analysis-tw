@@ -1,1 +1,48 @@
 @import "bootstrap/scss/bootstrap.scss";
+
+:root,
+[data-theme="light"] {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #f7f8fb;
+  --text: #17202b;
+  --muted: #667085;
+  --border: #e4e8ee;
+  --accent: #1d4ed8;
+  --accent-soft: #e8efff;
+  --up: #d92d20;
+  --down: #1f7a45;
+  --shadow: 0 10px 30px rgba(23, 32, 43, 0.06);
+}
+
+[data-theme="dark"] {
+  --bg: #0f1419;
+  --surface: #171d25;
+  --surface-2: #1d2530;
+  --text: #e8eef6;
+  --muted: #93a0b0;
+  --border: #2a3442;
+  --accent: #8bb4ff;
+  --accent-soft: #1b2a44;
+  --up: #ff6b6b;
+  --down: #5dcc84;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#root {
+  min-height: 100vh;
+}

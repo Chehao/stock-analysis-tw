@@ -27,4 +27,14 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    port: 3000,
+    proxy: {
+      "/stock": {
+        target: "https://mis.twse.com.tw",
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
 });

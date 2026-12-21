@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Col, Container, Nav, Navbar, NavDropdown, Row, Tab, Tabs } from "react-bootstrap";
+import { Tab, Tabs } from "react-bootstrap";
 import { useDropzone } from "react-dropzone";
 import * as XLSX from "xlsx";
 import "./App.css";
@@ -14,56 +14,102 @@ import {
   summarizeHoldings,
   TransactionRow,
 } from "./portfolio";
+import { parseTwsePrice } from "./quotes";
 import StockDetailModal from "./StockDetailModal";
+import SummaryCards from "./SummaryCards";
+import { applyTheme, readStoredTheme, Theme } from "./theme";
 
 export type { HoldingRow, TransactionRow };
-/*
-  {
-    "id": 0,
-    "成交": "2019-12-23T16:00:00.000Z",
-    "股票": "[2882]國泰金",
-    "交易": "整股",
-    "買賣別": "買",
-    "交易_1": "現股",
-    "成交_1": 1000,
-    "成交價": 46.7,
-    "價金": 46700,
-    "手續費": 39,
-    "交易稅": 0,
-    "應收": -46739,
-    "融資金額": 0,
-    "自備款": 0,
-    "融資券": 0,
-    "融券": 0,
-    "標借費": 0,
-    "利息": 0,
-    "二代健保": 0,
-    "損益": 0,
-    "交割日": "2019-12-25T16:00:00.000Z",
-    "幣別": "新台幣"
-  },
-*/
-const App: React.FC = (props) => {
-  const [files, setFiles] = useState<File[]>([]);
+
+function loadStoredGroupData(): { [key: string]: HoldingRow } {
+  const raw = localStorage.getItem("group-stock");
+  return raw ? JSON.parse(raw) : {};
+}
+
+function loadStoredTransactions(): TransactionRow[] {
+  const raw = localStorage.getItem("stock");
+  return raw ? JSON.parse(raw) : [];
+}
+
+async function refreshQuotes(groupData: { [key: string]: HoldingRow }) {
+  const holdings = Object.keys(groupData)
+    .filter((key) => key !== "總損益")
+    .map((key) => groupData[key])
+    .filter((holding) => holding?.股票 && holding.股票 !== "總計");
+
+  const priced = await Promise.all(
+    holdings.map((holding) => {
+      const stockNo = parseStockNo(holding.股票);
+      const url = `/stock/api/getStockInfo.jsp?ex_ch=tse_${stockNo}.tw&json=1&delay=0&_=`;
+      return fetch(url)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Quote request failed: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((payload) => {
+          const price = parseTwsePrice(payload?.msgArray?.[0]);
+          if (price == null) {
+            throw new Error("Missing TWSE price");
+          }
+          return applyMarketPrice(holding, price);
+        })
+        .catch(() => ({ ...holding, 市值: 0, 未實現損益: 0, 目前損益: 0 }));
+    }),
+  );
+
+  const nextGroup = priced.reduce<{ [key: string]: HoldingRow }>((obj, item) => {
+    obj[item.股票] = item;
+    return obj;
+  }, {});
+  nextGroup["總損益"] = summarizeHoldings(priced);
+  return nextGroup;
+}
+
+const App: React.FC = () => {
   const [modalShow, setModalShow] = useState(false);
   const [stockDetail, setStockDetail] = useState<TransactionRow[]>([]);
-  const [data, setData] = useState<object[]>(
-    localStorage.getItem("stock") ? JSON.parse(localStorage.getItem("stock") as string) : [],
-  );
-  const [groupData, setGroupData] = useState<{ [key: string]: any }>(
-    localStorage.getItem("stock") ? JSON.parse(localStorage.getItem("group-stock") as string) : {},
-  );
+  const [data, setData] = useState<TransactionRow[]>(loadStoredTransactions);
+  const [groupData, setGroupData] = useState<{ [key: string]: HoldingRow }>(loadStoredGroupData);
   const [key, setKey] = useState("stock");
-  const { getRootProps, getInputProps } = useDropzone({
-    disabled: false,
+  const [theme, setTheme] = useState<Theme>(() => readStoredTheme());
+  const [quoteStatus, setQuoteStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+
+  const holdingRows = useMemo(
+    () =>
+      Object.values(groupData).filter((row) => row?.股票 && row.股票 !== "總計") as HoldingRow[],
+    [groupData],
+  );
+  const holdingColumns = useMemo(() => groupColumns(setModalShow, setStockDetail), []);
+  const summary = groupData["總損益"];
+  const holdingCount = holdingRows.filter((row) => row.股票 !== "總計").length;
+
+  const persistAndQuote = async (
+    rows: TransactionRow[],
+    grouped: { [key: string]: HoldingRow },
+  ) => {
+    setData(rows);
+    setGroupData(grouped);
+    localStorage.setItem("stock", JSON.stringify(rows));
+    localStorage.setItem("group-stock", JSON.stringify(grouped));
+    setQuoteStatus("loading");
+    try {
+      const quoted = await refreshQuotes(grouped);
+      setGroupData(quoted);
+      localStorage.setItem("group-stock", JSON.stringify(quoted));
+      setQuoteStatus("ready");
+    } catch {
+      setQuoteStatus("error");
+    }
+  };
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop: (acceptedFiles) => {
-      setFiles(
-        acceptedFiles.map((file) =>
-          Object.assign(file, {
-            preview: URL.createObjectURL(file),
-          }),
-        ),
-      );
+      const file = acceptedFiles[0];
+      if (!file) {
+        return;
+      }
       const fileReader = new FileReader();
       fileReader.onload = (event: ProgressEvent<FileReader>) => {
         try {
@@ -74,112 +120,88 @@ const App: React.FC = (props) => {
           });
           const newData = rowsFromWorkbook(workbook);
           const newGroupData = groupHoldings(newData);
-          console.log(newGroupData);
-          setData(newData);
-          setGroupData(newGroupData);
-          localStorage.setItem("stock", JSON.stringify(newData));
-          localStorage.setItem("group-stock", JSON.stringify(newGroupData));
+          void persistAndQuote(newData, newGroupData);
         } catch (e) {
           console.error(e);
-          return;
         }
       };
-      fileReader.readAsArrayBuffer(acceptedFiles[0]);
+      fileReader.readAsArrayBuffer(file);
     },
   });
 
   useEffect(() => {
-    console.log("useEffect");
+    applyTheme(theme);
+  }, [theme]);
 
-    const allPromise = Object.keys(groupData).map((key) => {
-      console.log(key);
-      const stockNo = parseStockNo(key);
-      const url = `/stock/api/getStockInfo.jsp?ex_ch=tse_${stockNo}.tw&json=1&delay=0&_=`;
-      return fetch(url, {})
-        .then((response) => response.json())
-        .then((data) => {
-          console.log(data.msgArray[0].z);
-          return applyMarketPrice(groupData[key], parseFloat(data.msgArray[0].z));
-        })
-        .catch((e) => {
-          console.error("error on" + key);
-          return { ...groupData[key], 市值: 0, 未實現損益: 0, 目前損益: 0 };
-        });
-    });
-    Promise.all(allPromise).then((datas) => {
-      const newGroup = datas.reduce((obj, item) => {
-        obj[item.股票] = item;
-        return obj;
-      }, {});
-      console.log("update", newGroup);
-      newGroup["總損益"] = summarizeHoldings(datas);
-      setGroupData(newGroup);
-    });
+  useEffect(() => {
+    const stored = loadStoredGroupData();
+    if (Object.keys(stored).length === 0) {
+      return;
+    }
+    setQuoteStatus("loading");
+    refreshQuotes(stored)
+      .then((quoted) => {
+        setGroupData(quoted);
+        localStorage.setItem("group-stock", JSON.stringify(quoted));
+        setQuoteStatus("ready");
+      })
+      .catch(() => setQuoteStatus("error"));
   }, []);
-
-  const holdingRows = useMemo(() => Object.values(groupData) as HoldingRow[], [groupData]);
-  const holdingColumns = useMemo(() => groupColumns(setModalShow, setStockDetail), []);
 
   return (
     <div className="App">
-      <Container>
-        <Navbar collapseOnSelect expand="lg" bg="dark" variant="dark">
-          <Navbar.Brand href="#home">元大投資xlsx匯入</Navbar.Brand>
-          <Navbar.Toggle aria-controls="responsive-navbar-nav" />
-          <Navbar.Collapse id="responsive-navbar-nav">
-            <Nav className="me-auto">
-              <Nav.Link href="#features">Features</Nav.Link>
-              <Nav.Link href="#pricing">Pricing</Nav.Link>
-              <NavDropdown title="Dropdown" id="collasible-nav-dropdown">
-                <NavDropdown.Item href="#action/3.1">Action</NavDropdown.Item>
-                <NavDropdown.Item href="#action/3.2">Another action</NavDropdown.Item>
-                <NavDropdown.Item href="#action/3.3">Something</NavDropdown.Item>
-                <NavDropdown.Divider />
-                <NavDropdown.Item href="#action/3.4">Separated link</NavDropdown.Item>
-              </NavDropdown>
-            </Nav>
-            <Nav>
-              <Nav.Link href="#deets">More deets</Nav.Link>
-              <Nav.Link eventKey={2} href="#memes">
-                Dank memes
-              </Nav.Link>
-            </Nav>
-          </Navbar.Collapse>
-        </Navbar>
-        <Tabs id="controlled-tab-example" activeKey={key} onSelect={(k) => k && setKey(k)}>
-          <Tab eventKey="stock" title="股票庫存">
-            <DataTable
-              className="scroll-table"
-              wrapperClassName="wrapper"
-              data={holdingRows}
-              columns={holdingColumns}
-            />
-            <StockDetailModal
-              show={modalShow}
-              data={stockDetail}
-              onHide={() => setModalShow(false)}
-            ></StockDetailModal>
-          </Tab>
-          <Tab eventKey="transaction" title="交易明細">
-            <DataTable className="table-sm" data={data as TransactionRow[]} columns={columns} />
-          </Tab>
-        </Tabs>
+      <div className="app-shell">
+        <header className="app-header">
+          <div>
+            <p className="brand-kicker">持股總覽</p>
+            <h1>自選股交易紀錄價值分析</h1>
+          </div>
+          <div className="header-actions">
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+            >
+              {theme === "dark" ? "淺色模式" : "深色模式"}
+            </button>
+          </div>
+        </header>
 
-        <Row>
-          <Col>
-            <section className="container">
-              <div {...getRootProps({ className: "dropzone disabled" })}>
-                <input {...getInputProps()} />
-                <p>拖拉Excel匯入資料</p>
-              </div>
-              {/* <aside>
-                <h4>Files</h4>
-                <ul>{fs}</ul>
-              </aside> */}
-            </section>
-          </Col>
-        </Row>
-      </Container>
+        <SummaryCards summary={summary} holdingCount={holdingCount} />
+
+        <section className="panel-card">
+          <Tabs id="portfolio-tabs" activeKey={key} onSelect={(next) => next && setKey(next)}>
+            <Tab eventKey="stock" title="股票庫存">
+              <DataTable
+                className="scroll-table"
+                wrapperClassName="wrapper"
+                data={holdingRows}
+                columns={holdingColumns}
+              />
+              <StockDetailModal
+                show={modalShow}
+                data={stockDetail}
+                onHide={() => setModalShow(false)}
+              />
+            </Tab>
+            <Tab eventKey="transaction" title="交易明細">
+              <DataTable data={data} columns={columns} />
+            </Tab>
+          </Tabs>
+        </section>
+
+        <section className="import-card">
+          <div {...getRootProps({ className: `dropzone${isDragActive ? " is-active" : ""}` })}>
+            <input {...getInputProps()} />
+            <strong>匯入元大交易 Excel</strong>
+            <p>
+              {quoteStatus === "loading"
+                ? "正在更新證交所即時行情…"
+                : "拖拉或點擊選擇 .xlsx / .xls，匯入後會自動重算庫存並更新市價。"}
+            </p>
+          </div>
+        </section>
+      </div>
     </div>
   );
 };
