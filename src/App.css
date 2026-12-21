@@ -4,7 +4,7 @@
 
 .stock-raise:hover {
   background-color: #fa4646 !important;
-  opacity:0.6;
+  opacity: 0.6;
 }
 
 .stock-fall {
@@ -13,7 +13,7 @@
 
 .stock-fall:hover {
   background-color: #6cdf6cc2 !important;
-  opacity:0.6;
+  opacity: 0.6;
 }
 
 .modal-90w {
@@ -27,27 +27,53 @@
 }
 
 .scroll-table thead {
-  display:table;
+  display: table;
   width: 100%;
-  table-layout:fixed;
+  table-layout: fixed;
 }
 
-.scroll-table tbody{
+.scroll-table tbody {
   table-layout: fixed;
   width: fit-content;
   height: 700px;
   overflow-y: scroll !important;
-  display:block;
+  display: block;
 }
 
 .scroll-table tbody tr {
-  display:table;
-  width:100%;
-  table-layout:fixed;
+  display: table;
+  width: 100%;
+  table-layout: fixed;
 }
 
 .wrapper {
-  overflow-x: scroll auto;
+  overflow-x: auto;
   overflow-y: hidden;
   width: 100%;
+}
+
+.sortable-header {
+  cursor: pointer;
+  user-select: none;
+}
+
+.table-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+
+.table-pagination .form-select {
+  width: auto;
+}
+
+.dropzone {
+  margin-top: 16px;
+  padding: 24px;
+  border: 2px dashed #adb5bd;
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+  background: #f8f9fa;
 }

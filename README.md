@@ -1,47 +1,63 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
-
-## Available Scripts
-
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
 # stock-analysis-tw
-自選股交易紀錄價值分析
 
+自選股交易紀錄價值分析。匯入元大交易 Excel，計算庫存、成本與損益，並透過證交所行情更新市價。
 
-The page will reload if you make edits.<br>
-You will also see any lint errors in the console.
+## 開發
 
-### `npm test`
+需要 Node.js 22.12 以上。
 
-Launches the test runner in the interactive watch mode.<br>
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+yarn install
+yarn start
+yarn test
+yarn test:coverage
+yarn format
+yarn format:check
+```
 
-### `npm run build`
+開發伺服器在 [http://localhost:3000](http://localhost:3000)。`/stock` 會代理到 `https://mis.twse.com.tw`。`yarn format` 會用 Prettier 整理程式碼，`yarn test:coverage` 會把覆蓋率報告寫到 `coverage/`。
 
-Builds the app for production to the `build` folder.<br>
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## 正式建置
 
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
+```bash
+yarn build
+yarn server
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+`yarn build` 會輸出到 `build/`。`yarn server` 會提供靜態檔，並同樣代理 `/stock`。預設監聽 80 port，可用 `PORT` 覆寫。
 
-### `npm run eject`
+## Vercel（建議：前端 + 行情代理）
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+此專案已設定可部署到 [Vercel](https://vercel.com/) Hobby：靜態前端與證交所即時行情代理同源，前端仍呼叫 `/stock/...`，不會撞 CORS。
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### 匯入 Repo 時建議設定
 
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+| 項目                  | 值                                               |
+| --------------------- | ------------------------------------------------ |
+| Framework Preset      | Vite（通常會自動偵測）                           |
+| Build Command         | `yarn build`（`vercel.json` 已寫入，可留空沿用） |
+| Output Directory      | `build`（`vercel.json` 已寫入，可留空沿用）      |
+| Install Command       | `yarn install`（預設即可）                       |
+| Root Directory        | `.`（倉庫根目錄）                                |
+| Node.js Version       | 22.x（對應 `package.json` engines）              |
+| Environment Variables | **不需要**（行情代理沒有 API key）               |
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+`vercel.json` 會把 `/stock/:path*` rewrite 到 Serverless Function `api/stock/[...path].js`，其餘未命中靜態檔的路徑 fallback 到 `index.html`（SPA）。
 
-## Learn More
+本機開發仍用 `yarn start`（Vite 內建 `/stock` proxy），不需改前端程式。可選：本機用 `npx vercel dev` 驗證 Serverless 路徑。
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### 注意事項
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- Vercel Hobby 有 Serverless 執行時間與流量限制；證交所行情若變慢或回傳非 JSON，前端會看到更新失敗。
+- 證交所 `mis.twse.com.tw` 屬外部依賴，偶發連線失敗時代理會回 `502`。
+- GitHub Pages 仍可只發靜態站；Pages **無法**跑這個代理。要線上即時市價請用 Vercel（或自架 `yarn server`）。
+
+## GitHub Pages
+
+合併到 `master` 後，GitHub Actions 會建置並用 Pages artifact 發布網站：[https://chehao.github.io/stock-analysis-tw/](https://chehao.github.io/stock-analysis-tw/)。
+
+第一次部署前，到倉庫 **Settings → Pages → Build and deployment → Source**，改成 **GitHub Actions**。目前這個倉庫仍設成從 `gh-pages` branch 發布，不改的話 `actions/deploy-pages` 無法上線。
+
+GitHub Pages 只能提供靜態檔，不能代理證交所行情。線上頁面可以匯入 Excel 並顯示庫存，即時市價仍需要 Vercel 或本機／伺服器上的 `yarn server`。
+
+試算表解析使用 SheetJS 官方 CDN 上的 `xlsx` 0.20.3，因為 npm registry 上的版本未包含已知漏洞修補。
