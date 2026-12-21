@@ -1,5 +1,5 @@
 import { Modal } from "react-bootstrap";
-import { TransactionRow } from "./App";
+import { TransactionRow } from "./portfolio";
 import { detailColumns } from "./AppColum";
 import DataTable from "./DataTable";
 
@@ -10,10 +10,12 @@ interface Props {
 }
 
 export default function StockDetailModal({ data, show, onHide }: Props) {
+  const stockName = data.find((row) => row.股票 && row.股票 !== "總計")?.股票 || "股票明細";
+
   return (
-    <Modal size="xl" show={show} onHide={onHide}>
+    <Modal size="xl" show={show} onHide={onHide} dialogClassName="modal-90w">
       <Modal.Header closeButton>
-        <Modal.Title>股票明細</Modal.Title>
+        <Modal.Title>{stockName}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <DataTable data={data} columns={detailColumns} />
